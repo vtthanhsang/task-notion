@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Task Notion</string>
+    <string name="widget_name">Task Notion</string>
+    <string name="widget_description">Các việc chưa xong trong bảng Schedule, tick xong bằng 1 lần chạm</string>
+</resources>
