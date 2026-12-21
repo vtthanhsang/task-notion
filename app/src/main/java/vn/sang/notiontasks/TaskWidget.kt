@@ -69,6 +69,7 @@ private class Palette(private val theme: WidgetTheme) {
     val accent = pair { it.accent }
     val divider = pair { it.divider }
     val track = pair { it.track }
+    val onAccent: ColorProvider = ColorProvider(day = Color.White, night = Color(theme.dark.ground))
     val late: ColorProvider = ColorProvider(day = Color(Themes.LATE_LIGHT), night = Color(Themes.LATE_DARK))
 }
 
@@ -243,6 +244,17 @@ private fun WidgetBody() {
             Column(GlanceModifier.defaultWeight().clickable(openApp)) {
                 Text(title, style = TextStyle(color = pal.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 Text(subtitle, style = TextStyle(color = pal.soft, fontSize = 13.sp), maxLines = 1)
+            }
+            if (store.hasToken) {
+                CircleIconButton(
+                    imageProvider = ImageProvider(R.drawable.ic_add),
+                    contentDescription = "Thêm việc",
+                    onClick = actionStartActivity<AddTaskActivity>(),
+                    modifier = GlanceModifier.size(36.dp),
+                    backgroundColor = pal.accent,
+                    contentColor = pal.onAccent,
+                )
+                Spacer(GlanceModifier.width(8.dp))
             }
             CircleIconButton(
                 imageProvider = ImageProvider(R.drawable.ic_refresh),

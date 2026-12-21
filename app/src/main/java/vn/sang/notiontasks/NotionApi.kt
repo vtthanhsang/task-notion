@@ -7,6 +7,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 /** The two Notion API calls the app needs. Call them off the main thread. */
@@ -43,6 +48,22 @@ object NotionApi {
             pages++
         } while (cursor != null && pages < 5)
         return tasks
+    }
+
+    /** Makes a new open task (Type = Task) in the database and returns it as Notion saved it. */
+    fun createTask(token: String, databaseId: String, name: String, date: LocalDate, time: LocalTime?): Task {
+        val start = if (time == null) date.toString()
+        else ZonedDateTime.of(date, time, ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX"))
+        val properties = JSONObject()
+            .put("Name", JSONObject().put("title", JSONArray().put(JSONObject().put("text", JSONObject().put("content", name)))))
+            .put("End Date", JSONObject().put("date", JSONObject().put("start", start)))
+            .put("Type", JSONObject().put("select", JSONObject().put("name", "Task")))
+            .put("Status", JSONObject().put("checkbox", false))
+        val body = JSONObject()
+            .put("parent", JSONObject().put("database_id", databaseId))
+            .put("properties", properties)
+        val page = call("POST", "$BASE/pages", token, body)
+        return Task.fromPage(page) ?: throw IOException("Notion trả về dữ liệu lạ")
     }
 
     /** Ticks the Status checkbox of one task. */

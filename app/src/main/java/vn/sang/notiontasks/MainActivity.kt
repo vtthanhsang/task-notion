@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
 /** The app takes the colors of the set picked for the widget. */
 @Composable
-private fun AppTheme(theme: WidgetTheme, content: @Composable () -> Unit) {
+internal fun AppTheme(theme: WidgetTheme, content: @Composable () -> Unit) {
     val scheme = if (isSystemInDarkTheme()) {
         val c = theme.dark
         darkColorScheme(
