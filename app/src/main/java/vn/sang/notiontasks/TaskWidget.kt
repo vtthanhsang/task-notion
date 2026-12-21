@@ -8,10 +8,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.glance.ColorFilter
+import androidx.glance.appwidget.CheckBox
+import androidx.glance.appwidget.CheckboxDefaults
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.Action
@@ -338,12 +340,14 @@ private fun TaskRow(pal: Palette, item: Item) {
     Column(GlanceModifier.fillMaxWidth()) {
         if (!item.first) Divider(pal)
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(GlanceModifier.size(36.dp).clickable(done), contentAlignment = Alignment.Center) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_checkbox),
-                    contentDescription = "Đánh dấu xong: " + item.name,
-                    modifier = GlanceModifier.size(22.dp),
-                    colorFilter = ColorFilter.tint(pal.accent),
+            // A real CheckBox: on Android 12+ the launcher ticks it the moment it is tapped,
+            // before the app has even woken up, so the tap feels instant. The row then goes away.
+            Box(GlanceModifier.size(36.dp), contentAlignment = Alignment.Center) {
+                CheckBox(
+                    checked = false,
+                    onCheckedChange = done,
+                    modifier = GlanceModifier.semantics { contentDescription = "Đánh dấu xong: " + item.name },
+                    colors = CheckboxDefaults.colors(checkedColor = pal.accent, uncheckedColor = pal.accent),
                 )
             }
             Spacer(GlanceModifier.width(6.dp))
