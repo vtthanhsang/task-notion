@@ -78,9 +78,6 @@ private fun shortDay(d: LocalDate): String {
     return day + ", " + d.format(DAY_MONTH)
 }
 
-/** Keeps the list in the order Notion gives it: by date (none last), untimed before timed. */
-private val TASK_ORDER = compareBy<Task, LocalDate?>(nullsLast()) { it.date }.thenBy(nullsFirst()) { it.time }
-
 @Composable
 private fun AddTaskSheet(onClose: () -> Unit) {
     val context = LocalContext.current
@@ -105,7 +102,7 @@ private fun AddTaskSheet(onClose: () -> Unit) {
             }
             result
                 .onSuccess { task ->
-                    store.tasks = (store.tasks + task).sortedWith(TASK_ORDER)
+                    store.tasks = (store.tasks + task).sortedWith(Task.ORDER)
                     TaskWidget.refreshAll(context)
                     onClose()
                 }

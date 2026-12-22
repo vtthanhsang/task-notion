@@ -16,6 +16,7 @@ Mã kết nối chỉ lưu trong bộ nhớ riêng của app trên điện tho�
 - Đầu widget ghi ngày hôm nay và số việc hôm nay chưa xong.
 - Việc hôm nay đứng ngay dưới ngày. Việc trễ, ngày mai, các ngày sau và việc chưa hẹn ngày nằm trong nhóm có tiêu đề riêng. Việc có giờ hiện giờ ở cuối dòng, việc trễ hiện ngày hết hạn.
 - Nút **+** trên widget mở bảng "Thêm việc" ngay trên màn hình chính: gõ tên, chọn Hôm nay / Ngày mai / ngày khác, thêm giờ nếu cần. Việc mới được tạo trong bảng Schedule (Type = Task) và hiện ngay trên widget.
+- Nút **Task ▾** trên widget mở menu nhỏ ngay bên dưới: **Chỉ Task** (chỉ việc có Type = Task) hoặc **Tất cả** (cả Habit; việc Habit có dấu lặp lại ↻). App nhớ lựa chọn này.
 - Chạm vào tên việc để mở việc đó trong Notion.
 - Chạm ô vuông đầu dòng: việc biến mất ngay và được tick Status trên Notion. Nếu Notion báo lỗi, việc hiện lại kèm lý do.
 - Danh sách nằm trong một thẻ riêng, có đường kẻ mảnh giữa các việc; nhóm "Trễ hạn" có tiêu đề màu đỏ.

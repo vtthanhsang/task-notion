@@ -1,8 +1,12 @@
 package vn.sang.notiontasks
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -13,9 +17,13 @@ import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.GlanceId
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
@@ -183,6 +191,10 @@ private fun weekdayName(d: LocalDate) = when (d.dayOfWeek) {
 
 private fun dayTitle(d: LocalDate) = weekdayName(d) + ", " + d.format(DAY_MONTH)
 
+/** "T3, 22/12": for a narrow widget, where the full name would not fit beside the buttons. */
+private fun shortDayTitle(d: LocalDate) =
+    (if (d.dayOfWeek == DayOfWeek.SUNDAY) "CN" else "T" + (d.dayOfWeek.value + 1)) + ", " + d.format(DAY_MONTH)
+
 /** A late task ends with its due date; any other with its time, taken off the front of its name. */
 private fun itemOf(task: Task, today: LocalDate, first: Boolean): Item {
     val d = task.date
@@ -224,16 +236,23 @@ private fun WidgetBody() {
     val context = LocalContext.current
     currentState(TaskWidget.VERSION)
     val store = TaskStore(context)
-    val pal = Palette(Themes.of(store.themeId))
+    val theme = Themes.of(store.themeId)
+    val pal = Palette(theme)
     val today = LocalDate.now()
-    val tasks = store.tasks
+    val showAll = store.filter == TaskStore.FILTER_ALL
+    val tasks = store.shown
+    val narrow = LocalSize.current.width < 300.dp
     val entries = entriesOf(tasks, today)
     val todayCount = tasks.count { it.date == today }
     val lateCount = tasks.count { it.date != null && it.date < today }
     val error = store.error
     val openApp = actionStartActivity<MainActivity>()
 
-    val title = if (store.hasToken) dayTitle(today) else "Task Notion"
+    val title = when {
+        !store.hasToken -> "Task Notion"
+        narrow -> shortDayTitle(today)
+        else -> dayTitle(today)
+    }
     val subtitle = when {
         !store.hasToken -> "Chạm để kết nối Notion"
         todayCount > 0 -> "$todayCount việc chưa xong" + if (lateCount > 0) " · $lateCount trễ" else ""
@@ -248,6 +267,9 @@ private fun WidgetBody() {
                 Text(subtitle, style = TextStyle(color = pal.soft, fontSize = 13.sp), maxLines = 1)
             }
             if (store.hasToken) {
+                Spacer(GlanceModifier.width(8.dp))
+                FilterButton(context, theme, showAll)
+                Spacer(GlanceModifier.width(8.dp))
                 CircleIconButton(
                     imageProvider = ImageProvider(R.drawable.ic_add),
                     contentDescription = "Thêm việc",
@@ -289,6 +311,33 @@ private fun WidgetBody() {
             }
         }
     }
+}
+
+/**
+ * The "Task ▾" / "Tất cả ▾" button. Built from plain RemoteViews with a mutable PendingIntent, because
+ * only then does the launcher pass the button's place on screen, which the drop-down menu needs.
+ */
+@Composable
+private fun FilterButton(context: Context, theme: WidgetTheme, showAll: Boolean) {
+    val views = RemoteViews(context.packageName, R.layout.widget_filter_chip)
+    views.setTextViewText(R.id.filter_chip_label, if (showAll) "Tất cả" else "Task")
+    views.setContentDescription(R.id.filter_chip, "Hiển thị " + (if (showAll) "tất cả" else "chỉ Task") + ", chạm để đổi")
+    if (Build.VERSION.SDK_INT >= 31) {
+        views.setColorInt(R.id.filter_chip_bg, "setColorFilter", theme.light.track.toInt(), theme.dark.track.toInt())
+        views.setColorInt(R.id.filter_chip_label, "setTextColor", theme.light.ink.toInt(), theme.dark.ink.toInt())
+        views.setColorInt(R.id.filter_chip_caret, "setColorFilter", theme.light.ink.toInt(), theme.dark.ink.toInt())
+    } else {
+        val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val c = if (night) theme.dark else theme.light
+        views.setInt(R.id.filter_chip_bg, "setColorFilter", c.track.toInt())
+        views.setTextColor(R.id.filter_chip_label, c.ink.toInt())
+        views.setInt(R.id.filter_chip_caret, "setColorFilter", c.ink.toInt())
+    }
+    val intent = Intent(context, FilterMenuActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+    views.setOnClickPendingIntent(R.id.filter_chip, PendingIntent.getActivity(context, 17, intent, flags))
+    AndroidRemoteViews(views, GlanceModifier.height(36.dp))
 }
 
 @Composable
@@ -353,6 +402,15 @@ private fun TaskRow(pal: Palette, item: Item) {
             Spacer(GlanceModifier.width(6.dp))
             Box(GlanceModifier.defaultWeight().padding(vertical = 9.dp).clickable(open)) {
                 Text(item.name, style = TextStyle(color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+            }
+            if (task.isHabit) {
+                Spacer(GlanceModifier.width(6.dp))
+                Image(
+                    provider = ImageProvider(R.drawable.ic_repeat),
+                    contentDescription = "Habit",
+                    modifier = GlanceModifier.size(16.dp),
+                    colorFilter = ColorFilter.tint(pal.soft),
+                )
             }
             if (item.end != null) {
                 Spacer(GlanceModifier.width(8.dp))

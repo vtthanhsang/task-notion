@@ -7,32 +7,48 @@ import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
-/** One open task of the Schedule table. [time] is set only when End Date has a time. */
+/**
+ * One open item of the Schedule table. [time] is set only when End Date has a time.
+ * [type] is the Type column ("Task", "Habit", or "" when empty).
+ */
 data class Task(
     val id: String,
     val name: String,
     val url: String,
     val date: LocalDate?,
     val time: LocalTime?,
+    val type: String = TYPE_TASK,
 ) {
+    val isTask: Boolean get() = type == TYPE_TASK
+    val isHabit: Boolean get() = type == TYPE_HABIT
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("name", name)
         put("url", url)
         put("date", date?.toString() ?: "")
         put("time", time?.toString() ?: "")
+        put("type", type)
     }
 
     companion object {
+        const val TYPE_TASK = "Task"
+        const val TYPE_HABIT = "Habit"
+
+        /** By date (none last), and on one day the ones with no time first. */
+        val ORDER: Comparator<Task> = compareBy<Task, LocalDate?>(nullsLast()) { it.date }.thenBy(nullsFirst()) { it.time }
+
         fun fromJson(o: JSONObject) = Task(
             id = o.getString("id"),
             name = o.optString("name"),
             url = o.optString("url"),
             date = o.optString("date").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
             time = o.optString("time").takeIf { it.isNotEmpty() }?.let(LocalTime::parse),
+            // Lists saved by older versions held tasks only and had no type.
+            type = if (o.has("type")) o.getString("type") else TYPE_TASK,
         )
 
-        /** A page from the Notion query: title "Name", date "End Date". */
+        /** A page from the Notion query: title "Name", date "End Date", select "Type". */
         fun fromPage(page: JSONObject): Task? {
             val id = page.optString("id").ifEmpty { return null }
             val props = page.optJSONObject("properties") ?: return null
@@ -50,7 +66,8 @@ data class Task(
                 date = local.toLocalDate()
                 time = local.toLocalTime().withSecond(0).withNano(0)
             }
-            return Task(id, name, page.optString("url"), date, time)
+            val type = props.optJSONObject("Type")?.optJSONObject("select")?.optString("name").orEmpty()
+            return Task(id, name, page.optString("url"), date, time, type)
         }
     }
 }

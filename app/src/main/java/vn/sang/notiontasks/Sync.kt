@@ -30,6 +30,7 @@ object Sync {
         result
             .onSuccess {
                 store.tasks = it
+                store.allLoaded = true
                 store.lastSync = System.currentTimeMillis()
                 store.error = null
             }

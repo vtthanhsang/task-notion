@@ -12,8 +12,8 @@ android {
         applicationId = "vn.sang.notiontasks"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     // The standard Android debug key (public password "android"), kept in the project

@@ -25,15 +25,25 @@ object NotionApi {
         .build()
 
     /** All open tasks (Status not ticked, Type = Task), by End Date. At most 500. */
+    /**
+     * All open items: the tasks, and apart from them everything else (Habit, or no type).
+     * Two queries, so that a pile of open habits can never push tasks out of the first pages.
+     */
     fun openTasks(token: String, databaseId: String): List<Task> {
-        val tasks = mutableListOf<Task>()
+        val tasks = query(token, databaseId, JSONObject().put("equals", Task.TYPE_TASK))
+        val others = query(token, databaseId, JSONObject().put("does_not_equal", Task.TYPE_TASK))
+        return (tasks + others).distinctBy { it.id }.sortedWith(Task.ORDER)
+    }
+
+    private fun query(token: String, databaseId: String, typeCondition: JSONObject): List<Task> {
+        val found = mutableListOf<Task>()
         var cursor: String? = null
         var pages = 0
         do {
             val filter = JSONObject().put(
                 "and", JSONArray()
                     .put(JSONObject().put("property", "Status").put("checkbox", JSONObject().put("equals", false)))
-                    .put(JSONObject().put("property", "Type").put("select", JSONObject().put("equals", "Task")))
+                    .put(JSONObject().put("property", "Type").put("select", typeCondition))
             )
             val body = JSONObject()
                 .put("page_size", 100)
@@ -43,11 +53,11 @@ object NotionApi {
 
             val response = call("POST", "$BASE/databases/$databaseId/query", token, body)
             val results = response.optJSONArray("results") ?: throw IOException("Notion trả về dữ liệu lạ")
-            for (i in 0 until results.length()) Task.fromPage(results.getJSONObject(i))?.let(tasks::add)
+            for (i in 0 until results.length()) Task.fromPage(results.getJSONObject(i))?.let(found::add)
             cursor = if (response.optBoolean("has_more")) response.optString("next_cursor").takeIf { it.isNotEmpty() && it != "null" } else null
             pages++
         } while (cursor != null && pages < 5)
-        return tasks
+        return found
     }
 
     /** Makes a new open task (Type = Task) in the database and returns it as Notion saved it. */

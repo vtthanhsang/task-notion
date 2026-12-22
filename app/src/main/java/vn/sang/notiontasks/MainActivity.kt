@@ -171,7 +171,7 @@ private fun SetupScreen() {
                         database = store.databaseId
                         scope.launch {
                             val result = Sync.run(context)
-                            status = result.fold({ "Đã tải $it việc chưa xong." }, { "Lỗi: ${it.message}" })
+                            status = result.fold({ "Đã tải ${TaskStore(context).shown.size} việc chưa xong." }, { "Lỗi: ${it.message}" })
                             busy = false
                         }
                     },
