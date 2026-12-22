@@ -337,7 +337,10 @@ private fun FilterButton(context: Context, theme: WidgetTheme, showAll: Boolean)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
     views.setOnClickPendingIntent(R.id.filter_chip, PendingIntent.getActivity(context, 17, intent, flags))
-    AndroidRemoteViews(views, GlanceModifier.height(36.dp))
+    // A fixed width: left to size itself, the button took the whole header and hid the date and the other buttons.
+    val label = if (showAll) "Tất cả" else "Task"
+    val width = (48 + label.length * 8 * context.resources.configuration.fontScale).toInt()
+    AndroidRemoteViews(views, GlanceModifier.width(width.dp).height(36.dp))
 }
 
 @Composable

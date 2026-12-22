@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A filled rounded square with the tick cut out, so the tick shows the card behind it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M7.5,2.5h9a5,5 0,0 1,5 5v9a5,5 0,0 1,-5 5h-9a5,5 0,0 1,-5 -5v-9a5,5 0,0 1,5 -5zM10.4,15.2L7.3,12.1L5.9,13.5L10.4,18L18.1,10.3L16.7,8.9Z" />
+</vector>

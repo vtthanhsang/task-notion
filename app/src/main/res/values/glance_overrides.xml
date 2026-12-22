@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Glance's CheckBox takes the launcher's own look (a circle on Samsung).
+         This replaces it with the rounded square of the design; Glance still tints it with the theme color. -->
+    <style name="Glance.AppWidget.CheckBox" parent="">
+        <item name="android:button">@drawable/widget_checkbox</item>
+    </style>
+</resources>
